@@ -652,13 +652,25 @@ jobs:
             exit 0
           fi
           KEEP="${KEEP_RELEASES:-10}"
-          OLD="$(gh release list --limit 100 --json tagName,createdAt \
-            --jq 'sort_by(.createdAt) | reverse | .['"$KEEP"':] | .[].tagName')"
-          if [ -z "$OLD" ]; then
+          # v0.4.51 修复：以前按 createdAt 排序，但本仓库所有 Release 的 createdAt
+          # 都是同一个导入时间（排序退化），结果把**最新**的 0.4.51 建完自己删了。
+          # 改成按 tag 的语义版本（sort -V）排序，并显式排除当前版本。
+          TAGS="$(gh release list --limit 100 --json tagName --jq '.[].tagName' \
+            | sed 's/^v//' \
+            | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \
+            | sort -V \
+            | grep -v "^${VERSION}$" || true)"
+          if [ -z "$TAGS" ]; then
             echo '没有需要清理的旧 Release'
             exit 0
           fi
-          for TAG in $OLD; do
-            echo "删除旧 Release：$TAG（保留最近 $KEEP 个）"
-            gh release delete "$TAG" --yes --cleanup-tag || echo "警告：删除 $TAG 失败" >&2
+          COUNT="$(printf '%s\n' "$TAGS" | grep -c . || true)"
+          DELETE_COUNT=$((COUNT - KEEP))
+          if [ "$DELETE_COUNT" -le 0 ]; then
+            echo '没有需要清理的旧 Release'
+            exit 0
+          fi
+          for TAG in $(printf '%s\n' "$TAGS" | head -n "$DELETE_COUNT"); do
+            echo "删除旧 Release：v$TAG（保留最近 $KEEP 个）"
+            gh release delete "v$TAG" --yes --cleanup-tag || echo "警告：删除 v$TAG 失败" >&2
           done
