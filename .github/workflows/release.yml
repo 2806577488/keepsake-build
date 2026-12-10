@@ -50,7 +50,7 @@ jobs:
   # ---------------------------------------------------------------------------
   prepare:
     name: 解析版本
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.resolve.outputs.version }}
       ref: ${{ steps.resolve.outputs.ref }}
@@ -135,7 +135,7 @@ jobs:
     name: 构建 ${{ matrix.abi }}
     needs: prepare
     if: needs.prepare.outputs.build == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -290,7 +290,7 @@ jobs:
   publish:
     name: 发布 APK
     needs: [prepare, build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       VERSION: ${{ needs.prepare.outputs.version }}
@@ -436,7 +436,7 @@ jobs:
       fail-fast: false
       matrix:
         from: ${{ fromJSON(needs.prepare.outputs.patch_from) }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       VERSION: ${{ needs.prepare.outputs.version }}
@@ -453,20 +453,16 @@ jobs:
       - name: 安装 bsdiff
         run: |
           set -euo pipefail
-          # v0.4.66：ubuntu-latest 的 apt 源里没有 bsdiff 包（0.4.62→0.4.65 的
-          # 补丁 job 就是因此失败的）。改为从源码编译，不依赖发行版包。
-          if ! command -v bsdiff >/dev/null 2>&1; then
+          # 固定 runner（ubuntu-24.04）+ 显式启用 universe；
+          # bsdiff 在 Ubuntu 的 universe 源里，不再依赖 ubuntu-latest 的漂移。
+          if ! command -v add-apt-repository >/dev/null 2>&1; then
             sudo apt-get update -qq
-            sudo apt-get install -y -qq build-essential libbz2-dev
-            rm -rf /tmp/bsdiff-src
-            git clone --depth 1 https://github.com/mendsley/bsdiff.git /tmp/bsdiff-src
-            # 该仓库是 autotools 工程（没有现成 Makefile）；main 由
-            # BSDIFF_EXECUTABLE / BSPATCH_EXECUTABLE 宏控制，直接 gcc 编两个单文件。
-            gcc -O2 -DBSDIFF_EXECUTABLE  -o /tmp/bsdiff  /tmp/bsdiff-src/bsdiff.c  -lbz2
-            gcc -O2 -DBSPATCH_EXECUTABLE -o /tmp/bspatch /tmp/bsdiff-src/bspatch.c -lbz2
-            sudo install -m 0755 /tmp/bsdiff /usr/local/bin/bsdiff
-            sudo install -m 0755 /tmp/bspatch /usr/local/bin/bspatch
+            sudo apt-get install -y -qq software-properties-common
           fi
+          sudo add-apt-repository -y universe
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bsdiff
+          command -v bsdiff
           bsdiff 2>&1 | head -3 || true
 
       - name: 等 Release 建好（与发布 job 并行）
@@ -570,7 +566,7 @@ jobs:
     name: 补丁汇总
     needs: [prepare, patch]
     if: always() && needs.prepare.outputs.build == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       VERSION: ${{ needs.prepare.outputs.version }}
