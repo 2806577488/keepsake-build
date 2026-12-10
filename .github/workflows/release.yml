@@ -460,9 +460,11 @@ jobs:
             sudo apt-get install -y -qq build-essential libbz2-dev
             rm -rf /tmp/bsdiff-src
             git clone --depth 1 https://github.com/mendsley/bsdiff.git /tmp/bsdiff-src
-            make -C /tmp/bsdiff-src
-            sudo install -m 0755 /tmp/bsdiff-src/bsdiff /usr/local/bin/bsdiff
-            sudo install -m 0755 /tmp/bsdiff-src/bspatch /usr/local/bin/bspatch
+            # 该仓库是 autotools 工程（没有现成 Makefile），直接 gcc 编两个单文件即可。
+            gcc -O2 -o /tmp/bsdiff /tmp/bsdiff-src/bsdiff.c -lbz2
+            gcc -O2 -o /tmp/bspatch /tmp/bsdiff-src/bspatch.c -lbz2
+            sudo install -m 0755 /tmp/bsdiff /usr/local/bin/bsdiff
+            sudo install -m 0755 /tmp/bspatch /usr/local/bin/bspatch
           fi
           bsdiff 2>&1 | head -3 || true
 
