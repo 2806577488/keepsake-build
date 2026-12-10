@@ -453,10 +453,16 @@ jobs:
       - name: 安装 bsdiff
         run: |
           set -euo pipefail
-          # 先直接装（托管 runner 一般已有包索引）；失败才 update，省 ~20s。
-          if ! sudo apt-get install -y -qq bsdiff >/dev/null 2>&1; then
+          # v0.4.66：ubuntu-latest 的 apt 源里没有 bsdiff 包（0.4.62→0.4.65 的
+          # 补丁 job 就是因此失败的）。改为从源码编译，不依赖发行版包。
+          if ! command -v bsdiff >/dev/null 2>&1; then
             sudo apt-get update -qq
-            sudo apt-get install -y -qq bsdiff
+            sudo apt-get install -y -qq build-essential libbz2-dev
+            rm -rf /tmp/bsdiff-src
+            git clone --depth 1 https://github.com/mendsley/bsdiff.git /tmp/bsdiff-src
+            make -C /tmp/bsdiff-src
+            sudo install -m 0755 /tmp/bsdiff-src/bsdiff /usr/local/bin/bsdiff
+            sudo install -m 0755 /tmp/bsdiff-src/bspatch /usr/local/bin/bspatch
           fi
           bsdiff 2>&1 | head -3 || true
 
