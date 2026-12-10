@@ -215,17 +215,6 @@ jobs:
           path: ~/.android/debug.keystore
           key: keepsake-debug-keystore-v1
 
-      - name: 缓存 Android NDK / CMake
-        uses: actions/cache@v4
-        with:
-          # 0.4.68 实测：即使去掉 ndkVersion，Flutter/插件仍会拉起 NDK；
-          # 直接缓存 SDK 里的整套 NDK/CMake，避免每次构建重下（r28c 约 1GB）。
-          # Flutter 升级导致 NDK 版本变化时，改这里的 key（r28c → 新版本）。
-          path: |
-            /usr/local/lib/android/sdk/ndk
-            /usr/local/lib/android/sdk/cmake
-          key: keepsake-android-ndk-r28c-v1
-
       - name: 缓存 Gradle 依赖
         uses: gradle/actions/setup-gradle@v4
 
