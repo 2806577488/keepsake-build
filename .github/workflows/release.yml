@@ -222,6 +222,10 @@ jobs:
         working-directory: src
         run: |
           set -euo pipefail
+          # 标准 runner 是 4 vCPU；仓库里的 gradle.properties 是本地 10C 机器调的
+          # （workers=6）。CI 里压到 4，避免超配导致上下文切换。
+          sed -i 's/^org.gradle.workers.max=.*/org.gradle.workers.max=4/' android/gradle.properties
+          grep '^org.gradle.workers.max=' android/gradle.properties
           # Maven Central 会对 CI 共享 IP 返回 429，失败后重试 3 次。
           for attempt in 1 2 3; do
             echo "构建尝试 $attempt/3（${{ matrix.target }}）"
