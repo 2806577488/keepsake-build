@@ -247,7 +247,19 @@ build\abi\keepsake-<版本>-arm.apk(.sha256)
 
 ---
 
-## 9. 排查清单
+## 9. 下次构建：优先本机 self-hosted runner
+
+> 2026-12-10 记录，**尚未执行**。下次需要发版时先按 `SELF_HOSTED_RUNNER.md` 接好 runner。
+
+- 目的：本机跑 build job，缩短等待；签名仍用仓库 Secrets，保持一致；
+- 只改 `build` job 的 `runs-on` 为 `[self-hosted, linux, x64, keepsake-build]`，
+  其余 job 继续 `ubuntu-24.04`；
+- 验收：对比 `cert-<ver>-arm64.txt` 与 `cert-0.4.69-arm64.txt` 的
+  Signer SHA-256，一致才发；不一致立即停止；
+- 若本机比托管慢或签名不一致，回退 `ubuntu-24.04`；
+- 不要在 self-hosted 上跑不可信 PR；详见 `SELF_HOSTED_RUNNER.md`。
+
+## 10. 排查清单
 
 | 现象 | 先看什么 |
 | --- | --- |
