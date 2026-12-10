@@ -43,6 +43,28 @@ keepsake-build/
 
 Release tag = `v<version>`（例如 `v0.4.21`）。App 内版本比较按语义化版本号进行。
 
+### 3.1 发布说明必须写「更新了什么」
+
+Release body 与 `IMPLEMENTATION-<ver>.md` 由 CI 从**源码库 annotated tag 的注释正文**生成：
+
+1. 发版 tag 必须是 annotated（`git tag -a v<version> -m ...`）；
+2. tag 正文写**用户能看懂**的更新点，不要只写「release」「打包」或版本号；
+3. 建议格式（CI 会自动加 `## 本次更新` 标题，然后追加版本/资产/签名信息）：
+
+```text
+## 本次更新
+
+- 新增 / 修复：一句话说明用户能感知的变化
+- 修复：某操作在某某情况下失败
+- 升级注意：需要重新授权 / 清理数据 / 不能覆盖安装等
+```
+
+4. lightweight tag 才会退回 commit message 兜底；**不要依赖兜底**；
+5. 不要在 GitHub 上手改 Release body：CI 创建/重建时用 `gh release edit --notes-file` 覆盖；
+6. App 内更新弹窗显示的就是这段 body（`update_service` 读 Release body），写得含糊用户就不知道更新了什么。
+
+> 规则来源：0.4.63~0.4.66 的发布说明已按「更新了什么」写，效果比之前只写版本号好；固化为本构建库的标准。
+
 ---
 
 ## 4. 资产命名（**不要随意改**）
